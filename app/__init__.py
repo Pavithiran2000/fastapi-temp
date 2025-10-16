@@ -1,0 +1,1 @@
+"""FastAPI Monolithic Application"""

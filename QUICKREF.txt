@@ -1,0 +1,244 @@
+╔════════════════════════════════════════════════════════════════╗
+║                 FASTAPI PROJECT - QUICK REFERENCE              ║
+╚════════════════════════════════════════════════════════════════╝
+
+📁 PROJECT STRUCTURE
+═══════════════════════════════════════════════════════════════
+fastapi-template/
+├── main.py                    ← Entry point (moved from app/)
+├── app/
+│   ├── core/                  ← Config & security
+│   ├── db/                    ← Database setup
+│   ├── models/                ← SQLAlchemy models
+│   ├── schemas/               ← Pydantic schemas
+│   ├── routes/                ← API endpoints
+│   └── crud/                  ← Database operations
+├── migrations/                ← Alembic migrations
+│   ├── env.py                 ← Migration config
+│   └── versions/              ← Migration files
+├── alembic.ini                ← Alembic config
+├── .env                       ← Your secrets (not in git)
+├── requirements.txt           ← Dependencies
+├── README.md                  ← Full docs
+├── SETUP.md                   ← Quick setup guide
+└── MIGRATIONS.md              ← Migration guide
+
+══════════════════════════════════════════════════════════════
+🚀 FIRST TIME SETUP
+══════════════════════════════════════════════════════════════
+
+1️⃣  Setup Environment
+    .\venv\Scripts\activate
+    pip install -r requirements.txt
+    Copy-Item .env.example .env
+    notepad .env  # Edit database URL
+
+2️⃣  Create Database
+    createdb -U postgres mydb
+
+3️⃣  Initialize Alembic
+    alembic init migrations
+    
+    # Edit migrations/env.py:
+    # Add imports: settings, Base, User, Task
+    # Set: config.set_main_option('sqlalchemy.url', settings.DATABASE_URL)
+    # Set: target_metadata = Base.metadata
+    # See ALEMBIC_INIT.md for details
+
+4️⃣  Create & Apply Migrations
+    alembic revision --autogenerate -m "Initial migration"
+    alembic upgrade head
+    alembic current  # Verify
+
+5️⃣  Run Application
+    uvicorn main:app --reload
+    # Open: http://localhost:8000/docs
+
+══════════════════════════════════════════════════════════════
+🔄 DAILY WORKFLOW
+══════════════════════════════════════════════════════════════
+
+Start Work:
+  .\venv\Scripts\activate
+  alembic upgrade head
+  uvicorn main:app --reload
+
+After Model Changes:
+  alembic revision --autogenerate -m "Description"
+  alembic upgrade head
+
+══════════════════════════════════════════════════════════════
+📊 MIGRATION COMMANDS
+══════════════════════════════════════════════════════════════
+
+Create Migration:
+  alembic revision --autogenerate -m "Message"
+
+Apply Migrations:
+  alembic upgrade head          # All pending
+  alembic upgrade +1            # One version
+
+Rollback:
+  alembic downgrade -1          # One version
+  alembic downgrade base        # All
+
+Information:
+  alembic current               # Current version
+  alembic history               # Show history
+  alembic history --verbose     # Detailed
+
+══════════════════════════════════════════════════════════════
+🌐 API ENDPOINTS
+══════════════════════════════════════════════════════════════
+
+Authentication:
+  POST   /auth/signup          # Register user
+  POST   /auth/login           # Login (sets cookies)
+  POST   /auth/refresh         # Refresh access token
+  POST   /auth/logout          # Logout (clear cookies)
+
+Tasks (Requires Authentication):
+  POST   /tasks                # Create task
+  GET    /tasks                # Get all tasks
+  PUT    /tasks/{id}           # Update task
+  DELETE /tasks/{id}           # Delete task
+
+Utility:
+  GET    /health               # Health check → "OK"
+  GET    /                     # API info
+  GET    /docs                 # Swagger UI
+  GET    /redoc                # ReDoc UI
+
+══════════════════════════════════════════════════════════════
+🔐 AUTHENTICATION FLOW
+══════════════════════════════════════════════════════════════
+
+1. Signup → POST /auth/signup
+   {
+     "firstname": "John",
+     "lastname": "Doe",
+     "email": "john@example.com",
+     "password": "password123"
+   }
+
+2. Login → POST /auth/login
+   {
+     "email": "john@example.com",
+     "password": "password123"
+   }
+   → Sets HTTP-only cookies (access_token, refresh_token)
+
+3. Use Protected Routes
+   → Cookies sent automatically
+   → No need to add Authorization header
+
+4. Refresh Token → POST /auth/refresh
+   → Gets new access_token using refresh_token
+
+5. Logout → POST /auth/logout
+   → Clears cookies
+
+══════════════════════════════════════════════════════════════
+⚙️ ENVIRONMENT VARIABLES (.env)
+══════════════════════════════════════════════════════════════
+
+DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/db
+SECRET_KEY=your-secret-key-min-32-chars
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+REFRESH_TOKEN_EXPIRE_DAYS=7
+
+Generate SECRET_KEY:
+  python -c "import secrets; print(secrets.token_urlsafe(32))"
+
+══════════════════════════════════════════════════════════════
+🐛 TROUBLESHOOTING
+══════════════════════════════════════════════════════════════
+
+Import errors:
+  → .\venv\Scripts\activate
+
+Database connection error:
+  → Check .env DATABASE_URL
+  → Ensure PostgreSQL is running
+
+Alembic "can't locate revision":
+  → alembic stamp head
+
+Table already exists:
+  → Drop tables: dropdb mydb && createdb mydb
+  → Then: alembic upgrade head
+
+Migration not detecting changes:
+  → Check models imported in migrations/env.py
+  → Verify Base.metadata includes models
+
+══════════════════════════════════════════════════════════════
+🎯 TESTING THE API
+══════════════════════════════════════════════════════════════
+
+Option 1: Swagger UI (Easiest)
+  1. Open http://localhost:8000/docs
+  2. Click endpoint → "Try it out"
+  3. Fill parameters → "Execute"
+
+Option 2: PowerShell curl
+  # Signup
+  curl -X POST "http://localhost:8000/auth/signup" `
+    -H "Content-Type: application/json" `
+    -d '{\"email\":\"test@test.com\",\"password\":\"pass123\",\"firstname\":\"Test\",\"lastname\":\"User\"}'
+
+  # Login (save cookies)
+  curl -X POST "http://localhost:8000/auth/login" `
+    -H "Content-Type: application/json" `
+    -d '{\"email\":\"test@test.com\",\"password\":\"pass123\"}' `
+    -c cookies.txt
+
+  # Create task (use cookies)
+  curl -X POST "http://localhost:8000/tasks" `
+    -H "Content-Type: application/json" `
+    -b cookies.txt `
+    -d '{\"title\":\"My Task\",\"description\":\"Test\",\"completed\":false}'
+
+  # Get tasks
+  curl -X GET "http://localhost:8000/tasks" -b cookies.txt
+
+══════════════════════════════════════════════════════════════
+📚 DOCUMENTATION FILES
+══════════════════════════════════════════════════════════════
+
+README.md         → Complete project documentation
+SETUP.md          → Quick setup guide with examples
+MIGRATIONS.md     → Detailed migration guide
+.env.example      → Environment template
+
+══════════════════════════════════════════════════════════════
+✅ CHECKLIST FOR NEW DEVELOPERS
+══════════════════════════════════════════════════════════════
+
+[ ] Clone repository
+[ ] Create virtual environment: python -m venv venv
+[ ] Activate: .\venv\Scripts\activate
+[ ] Install dependencies: pip install -r requirements.txt
+[ ] Copy .env: Copy-Item .env.example .env
+[ ] Edit .env with your database credentials
+[ ] Create database: createdb mydb
+[ ] Initialize Alembic: alembic init migrations
+[ ] Configure migrations/env.py (see ALEMBIC_INIT.md)
+[ ] Create migration: alembic revision --autogenerate -m "Initial"
+[ ] Apply migration: alembic upgrade head
+[ ] Verify: alembic current
+[ ] Run server: uvicorn main:app --reload
+[ ] Test: http://localhost:8000/docs
+[ ] Read ALEMBIC_INIT.md for migration setup
+[ ] Read README.md for complete details
+
+══════════════════════════════════════════════════════════════
+
+💡 TIP: Keep this file open as a reference while developing!
+
+🔗 LINKS:
+   • FastAPI Docs: https://fastapi.tiangolo.com/
+   • Alembic Docs: https://alembic.sqlalchemy.org/
+   • SQLAlchemy: https://www.sqlalchemy.org/
+   • Pydantic: https://docs.pydantic.dev/
